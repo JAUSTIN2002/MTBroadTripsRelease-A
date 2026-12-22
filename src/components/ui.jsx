@@ -26,7 +26,8 @@ export function Face({ code, className = 'face' }) {
   return <Icon name={`u${riderLook(code).face}`} className={className} />;
 }
 
-export function TopBar({ back, onBack, title, right }) {
+// Figma "topNavBar": sticks to the top of the screen, with its shadow.
+export function TopBar({ back, onBack, title, right, aside }) {
   return (
     <div className="topbar">
       <div className="row">
@@ -38,7 +39,7 @@ export function TopBar({ back, onBack, title, right }) {
         {right}
       </div>
       <hr />
-      {title && <h1>{title}</h1>}
+      {title && <div className="titlerow"><h1>{title}</h1>{aside}</div>}
     </div>
   );
 }
@@ -76,9 +77,9 @@ export function CalendarBadge({ ride, large }) {
   );
 }
 
-export function TrailFacts({ trail }) {
+export function TrailFacts({ trail, large }) {
   return (
-    <div className="facts">
+    <div className={`facts ${large ? 'large' : ''}`}>
       <div className="r">
         <span className="rating">{trail?.Difficulty || 'Moderate'}</span>
         <span>{trail?.RideDistance}</span><span>{trail?.RideDuration}</span>
@@ -105,7 +106,7 @@ export function RideCard({ ride, trail, me, pinned, onOpen, onShare }) {
           <TrailFacts trail={trail} />
           <div className="r" style={{ borderTop: '1px solid var(--mTBselectedDarkGray)' }}>
             <span className="riders"><Icon name="ridersBike" /><span style={{ whiteSpace: 'pre-line' }}>{ridersText(ride.RidersCommited.length)}</span></span>
-            <span className={`status ${mine ? 'yes' : ''}`}>{mine ? 'You are committed!' : 'You haven’t committed'}</span>
+            <span className={`status ${mine ? 'yes' : ''}`}>{mine ? <>You are<br />committed!</> : <>You haven’t<br />committed</>}</span>
           </div>
         </div>
       </div>
@@ -117,7 +118,7 @@ export function TrailCard({ trail, selected, onPick }) {
   return (
     <button className={`card selectable ${selected ? 'sel' : ''}`} onClick={onPick} aria-pressed={selected}>
       <Checkbox on={selected} />
-      <span className="tc"><span className="head"><h2>{trail.TrailName}</h2></span><TrailFacts trail={trail} /></span>
+      <span className="tc"><span className="head"><h2>{trail.TrailName}</h2></span><TrailFacts trail={trail} large /></span>
     </button>
   );
 }
@@ -159,10 +160,12 @@ export function WeatherCard({ state }) {
       <div className="nums">low: {state.low}° F<br />high: {state.high}° F{state.wind != null && <><br />wind: {state.wind} mph</>}</div>
     </div>
   );
+  // Figma "weatherDataAvailable4": no forecast for that day
   return (
     <div className="wx">
       <Icon name="w_none" />
-      <div className="note">{state.status === 'tooFar' ? 'Select an earlier date for a weather forecast' : 'Weather isn’t available right now'}</div>
+      <div className="main"><small>No weather data</small>
+        <b className="big">{state.status === 'tooFar' ? 'Try an earlier day' : 'Try again later'}</b></div>
     </div>
   );
 }
@@ -172,7 +175,10 @@ export function Notifications({ items, onAction }) {
   return (
     <div className="overlay" aria-live="polite">
       {items.map((n) => n.kind === 'toast' ? (
-        <div key={n.id} className={`note toast ${n.leaving ? 'leaving' : ''}`} role="status"><p>{n.text}</p></div>
+        <div key={n.id} className={`note toast ${n.leaving ? 'leaving' : ''}`} role="status">
+          <div className="top"><p>{n.text}</p>
+            <button className="x" aria-label="Dismiss" onClick={() => onAction(n, 'dismiss')}><Icon name="close" /></button></div>
+        </div>
       ) : (
         <div key={n.id} className={`note ${n.leaving ? 'leaving' : ''}`} role="alert">
           <div className="top"><p>{n.text}</p>
