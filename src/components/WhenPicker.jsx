@@ -9,18 +9,29 @@ const Chevron = ({ dir }) => (
   <svg viewBox="0 0 9 15" aria-hidden="true"><path d={dir === 'l' ? 'M8 1 2 7.5 8 14' : 'M1 1l6 6.5L1 14'} fill="none" stroke="currentColor" strokeWidth="2" /></svg>
 );
 
-export default function WhenPicker({ value, onChange }) {
-  const [mode, setMode] = useState('date');
+// The date and time toggles (Figma "toggle month" / "toggle time"), placed as
+// in "State=December · Browsing": top right of the panel, side by side, fixed
+// widths. The same placement is used when the time wheels are showing.
+export function WhenChips({ value, mode, setMode }) {
+  return (
+    <div className="chips">
+      <button className={`chip ${mode === 'date' ? 'on' : ''}`} onClick={() => setMode('date')} aria-pressed={mode === 'date'}>
+        {fmtChipDate(value.y, value.m, value.d)}
+      </button>
+      <button className={`chip ${mode === 'time' ? 'on' : ''}`} onClick={() => setMode('time')} aria-pressed={mode === 'time'}>
+        {fmtChipTime(value.h, value.min, value.ampm)}
+      </button>
+    </div>
+  );
+}
+
+// "Ride date picker / Calendar": fixed height, shows the calendar or the
+// time wheels depending on which toggle is on.
+export default function WhenPicker({ value, onChange, mode, setMode }) {
   return (
     <div className="when">
-      <div className="chips">
-        <button className={`chip ${mode === 'date' ? 'on' : ''}`} onClick={() => setMode('date')} aria-pressed={mode === 'date'}>
-          {fmtChipDate(value.y, value.m, value.d)}
-        </button>
-        <button className={`chip ${mode === 'time' ? 'on' : ''}`} onClick={() => setMode('time')} aria-pressed={mode === 'time'}>
-          {fmtChipTime(value.h, value.min, value.ampm)}
-        </button>
-      </div>
+      <WhenChips value={value} mode={mode} setMode={setMode} />
+      <hr className="calrule" />
       {mode === 'date' ? <Calendar value={value} onChange={onChange} /> : <TimeWheel value={value} onChange={onChange} />}
     </div>
   );
@@ -45,14 +56,14 @@ function Calendar({ value, onChange }) {
         </div>
       </div>
       <div className="grid" role="grid">
-        {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map((d) => <div key={d} className="dow">{d}</div>)}
+        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => <div key={d} className="dow">{d}</div>)}
         {Array.from({ length: first }, (_, i) => <span key={`b${i}`} />)}
         {Array.from({ length: days }, (_, i) => {
           const d = i + 1;
           const sel = value.y === view.y && value.m === view.m && value.d === d;
           const tod = t.y === view.y && t.m === view.m && t.d === d;
           return (
-            <button key={d} className={`day ${sel ? 'sel' : ''} ${tod ? 'today' : ''}`} disabled={isPast(d)}
+            <button key={d} className={`day ${sel ? 'sel' : ''} ${tod && !sel ? 'today' : ''}`} disabled={isPast(d)}
               aria-pressed={sel} aria-label={`${MONTHS[view.m]} ${d}${tod ? ', today' : ''}`}
               onClick={() => onChange((v) => ({ ...v, y: view.y, m: view.m, d }))}>
               <span>{d}</span>
