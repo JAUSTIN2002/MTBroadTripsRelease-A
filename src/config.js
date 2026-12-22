@@ -15,7 +15,7 @@ export const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_O7gu4FO4QtmoVdmhADKZWA_9
 // MapTiler (ride detail map). Paste your key between the quotes; limit it to
 // your GitHub Pages address in MapTiler > API keys > Allowed HTTP origins.
 // It is meant to be public. Without it, a placeholder map image shows.
-export const MAPTILER_KEY = '';
+export const MAPTILER_KEY = 'AhX6x06zEtOHjxnoZBDP';
 // The "Use vector style" link from MapTiler, WITHOUT the "?key=..." part.
 export const MAPTILER_STYLE = 'https://api.maptiler.com/maps/outdoor-v2/style.json';
 
