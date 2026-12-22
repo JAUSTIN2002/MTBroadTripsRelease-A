@@ -10,6 +10,7 @@ import { weatherFor, sampleWeather } from './weather.js';
 import { to24, zonedToDate } from './time.js';
 import WhenPicker from './components/WhenPicker.jsx';
 import MapView from './components/MapView.jsx';
+import WordPicker from './components/WordPicker.jsx';
 import {
   Icon, Face, TopBar, BottomNav, RideCard, TrailCard, RiderTile, Toggle, CalendarBadge,
   WeatherCard, Notifications, riderName, whenOf, setRiderOrder, rideTitle,
@@ -42,6 +43,7 @@ export default function App() {
   const [notes, setNotes] = useState([]);
   const [busy, setBusy] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [whenMode, setWhenMode] = useState('date');
 
   // Keep the screen and unfinished ride through a page reload in the preview.
   const snap = useRef({}); snap.current = { nav, draft };
@@ -110,7 +112,7 @@ export default function App() {
         const w = whenOf(r);
         const who = ridersBy[r.organizer]?.['First name'] || 'Someone';
         return { id: `inv-${r.rideUniqueAlphaNumericID}`, kind: 'banner', rideId: r.rideUniqueAlphaNumericID,
-          text: `${who} invited you to a new ride: ${rideTitle(r, trailsBy[r.Trail])}, ${w.weekday} ${w.monthShort} ${w.day} at ${w.time} ${w.tz}` };
+          text: `${who} invited you to a new ride: ${rideTitle(r, trailsBy[r.Trail])}\n${w.weekday} ${w.monthShort} ${w.day} at ${w.time} ${w.tz}` };
       });
       return add.length ? [...ns, ...add] : ns;
     });
@@ -138,6 +140,7 @@ export default function App() {
     load();
   };
   const onNote = (n, action) => {
+    if (n.kind === 'toast') return dropNote(n.id);
     markSeen(n.rideId);
     if (action === 'commit') commit(n.rideId, n.id);
     else { dropNote(n.id); if (action === 'details') go('detail', { rideId: n.rideId }); }
@@ -270,8 +273,11 @@ export default function App() {
     screen = (
       <>
         <TopBar onBack={() => go('riders', {}, 'back')} back="Add riders" title="Choose when" />
-        <WhenPicker value={draft.when} onChange={(w) => setDraft((d) => ({ ...d, when: typeof w === 'function' ? w(d.when) : w }))} />
-        <Weather trail={trailsBy[draft.trail]} when={draft.when} live={store.mode === 'live'} />
+        <div className="whenbody">
+          <WhenPicker mode={whenMode} setMode={setWhenMode} value={draft.when} onChange={(w) => setDraft((d) => ({ ...d, when: typeof w === 'function' ? w(d.when) : w }))} />
+          <Weather lat={trailsBy[draft.trail]?.['Trail Head Latitude']} lon={trailsBy[draft.trail]?.['Trail Head Longtitude']}
+            when={draft.when} live={store.mode === 'live'} />
+        </div>
       </>
     );
     const past = startOf(draft.when) < new Date();
@@ -289,19 +295,7 @@ export default function App() {
         <TopBar onBack={() => go('when', {}, 'back')} back="Choose when" title="Name your ride" />
         <div className="naming">
           <h2>Pick 3 words:</h2>
-          <div className="wordcols">
-            {(data.words || [[], [], []]).map((col, c) => (
-              <div key={c} className="wordcol" role="group" aria-label={`Word ${c + 1}`}>
-                {col.map((w) => {
-                  const on = draft.words[c] === w;
-                  return (
-                    <button key={w} className={`namepart ${on ? 'on' : ''}`} aria-pressed={on}
-                      disabled={draft.words[c] != null && !on} onClick={() => pick(c, w)}>{w}</button>
-                  );
-                })}
-              </div>
-            ))}
-          </div>
+          <WordPicker columns={data.words || [[], [], []]} picked={draft.words} onPick={pick} />
         </div>
       </>
     );
@@ -319,7 +313,7 @@ export default function App() {
       <main className={`screen ${tinted ? 'tinted' : ''}`} key={`${nav.screen}-${nav.rideId || ''}`}>
         <div className={`${anim} fill`}>{screen}</div>
       </main>
-      {footer && <div className="footer">{footer}</div>}
+      {footer && <div className="footer">{footer}</div>}{/* Figma footerNewRide: fixed height */}
       {showNav && data && <BottomNav onOther={later} />}
       <Notifications items={notes} onAction={onNote} />
       {confirmReset && (
@@ -342,12 +336,13 @@ export default function App() {
 }
 
 // Weather for the chosen trail and time (journey 01-B.4).
-function Weather({ trail, when, live }) {
+// Depends only on the trailhead and the chosen time, so background data
+// refreshes (every 20 s, and live updates) never reload the panel.
+function Weather({ lat, lon, when, live }) {
   const [state, setState] = useState({ status: 'loading' });
   const start = startOf(when).getTime();
   useEffect(() => {
     let off = false;
-    const lat = trail?.['Trail Head Latitude']; const lon = trail?.['Trail Head Longtitude'];
     setState({ status: 'loading' });
     const t = setTimeout(async () => {
       const at = new Date(start);
@@ -360,6 +355,6 @@ function Weather({ trail, when, live }) {
       if (!off) setState(res);
     }, 250); // wait until the wheel or calendar settles
     return () => { off = true; clearTimeout(t); };
-  }, [trail, start, live]);
+  }, [lat, lon, start, live]);
   return <WeatherCard state={state} />;
 }
